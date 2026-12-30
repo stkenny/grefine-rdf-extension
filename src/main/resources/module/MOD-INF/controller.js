@@ -138,7 +138,6 @@ function init() {
     //Reconcile commands
     RefineServlet.registerCommand(module, "addService", new AddServiceCommand());
     RefineServlet.registerCommand(module, "uploadFileAndAddService", new UploadFileAndAddServiceCommand());
-    RefineServlet.registerCommand(module, "addStanbolService", new AddStanbolServiceCommand());
     RefineServlet.registerCommand(module, "initializeServices", new InitializeServicesCommand());
     //this is just to initialize ServiceRegistry
     RefineServlet.registerCommand(module, "reconcile-initialize", new InitializationCommand());

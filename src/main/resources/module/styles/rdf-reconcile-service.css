@@ -79,11 +79,6 @@ div.rdf-reconcile-dialog-body input[type=text], div.rdf-reconcile-dialog-body in
     vertical-align: baseline;
 }
 
-div#stanbol-service {
-    background-image: url(../images/stanbol.png); 
-    background-repeat: no-repeat; 
-    background-position: right bottom; 
-}
 	
 div.rdf-reconcile-registering {
     border: 1px solid #F8DCBB;

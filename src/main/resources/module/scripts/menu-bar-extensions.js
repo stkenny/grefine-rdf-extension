@@ -91,10 +91,6 @@ RdfReconciliationManager.newSparqlService = function(){
 RdfReconciliationManager.newRdfService = function(){
 	new ReconciliationRdfServiceDialog();
 };
-RdfReconciliationManager.newStanbolService = function(){
-	new ReconciliationStanbolServiceDialog();
-};
-
 RdfReconciliationManager.registerService = function(data,level){
 	if (data.code === "error"){
 		alert($.i18n('rdf-ext-menu/error')+': ' + data.message);
@@ -115,101 +111,6 @@ RdfReconciliationManager.registerService = function(data,level){
 			DialogSystem.dismissUntil(level - 1);
 		}
 	}
-};
-
-function ReconciliationStanbolServiceDialog() {
-
-    var self = this;
-
-    var dialog = $(DOM.loadHTML("rdf-extension", "scripts/stanbol-service.html"));
-    this._elmts = DOM.bind(dialog);
-
-    this._elmts.rdfext_stanbol_header.text($.i18n('rdf-ext-stanbol/header'));
-    this._elmts.rdfext_stanbol_subheader.text($.i18n('rdf-ext-stanbol/subheader'));
-    this._elmts.rdfext_stanbol_uriLabel.text($.i18n('rdf-ext-stanbol/uri-label'));
-    this._elmts.rdfext_stanbol_help.text($.i18n('rdf-ext-stanbol/help'));
-    this._elmts.rdfext_stanbol_readMore.text($.i18n('rdf-ext-stanbol/read-more'));
-    this._elmts.rdfext_stanbol_readMoreconnect.text($.i18n('rdf-ext-stanbol/read-more-connect'));
-    this._elmts.rdfext_stanbol_readMore.text($.i18n('rdf-ext-stanbol/read-more'));
-    this._elmts.rdfext_stanbol_readMoreconnect.text($.i18n('rdf-ext-stanbol/read-more-connect'));
-    this._elmts.cancelBtn.text($.i18n('rdf-ext-buttons/cancel'));
-    this._elmts.registerBtn.text($.i18n('rdf-ext-buttons/register'));
-
-    var inputUri = dialog.find("input#stanbol-uri");
-
-    dialog.find("button#cancel").click(function() {
-        DialogSystem.dismissUntil(self._level - 1);
-    });
-
-    dialog.find("button#register").click(function() {
-
-        if ($("img#validation-img").length) { $("img#validation-img").remove(); }
-
-            var uri = inputUri.val();
-
-            if(uri.charAt(uri.length-1) == "/") {
-                    uri = uri.slice(0, -1);
-                    inputUri.val(uri);
-            }
-
-            if (validateURI(uri)) {
-                inputUri.prop("disabled", "disabled");
-                inputUri.after($('<img src="extension/rdf-extension/images/spinner.gif" width="14" height="14" alt="'+$.i18n('rdf-ext-menu/fetching')+'..." class="validation" id="validation-img" />'));
-                Refine.wrapCSRF(function(token) {
-                    $.post("command/rdf-extension/addStanbolService",
-                        {
-                            "uri": uri,
-                            "engine": JSON.stringify(ui.browsingEngine.getJSON()),
-                            "project": theProject.id,
-                            "csrf_token": token
-                        },
-                        function(data) {
-
-                            var registering = $("dl#stanbol-registering");
-                            registering.parent().height($("p#stanbol-help").height());
-                            registering.parent().fadeIn("slow");
-                            $("p#stanbol-help").hide();
-                            $.each(data, function(i, obj) {
-                                //check issue #579: http://code.google.com/p/google-refine/issues/detail?id=579
-                                if (ReconciliationManager.getServiceFromUrl(obj.uri)) {
-                                    self.printAddedService(registering, obj, false);
-                                } else {
-                                    ReconciliationManager.registerStandardService(obj.uri, function(index) {
-                                        self.printAddedService(registering, obj, true);
-                                    });
-                                }
-                            });
-                            $("img#validation-img").remove();
-                            //DialogSystem.dismissUntil(self._level - 1);
-                            dialog.find("button#register").hide();
-                            dialog.find("button#cancel").text($.i18n('rdf-ext-buttons/close'));
-                        },
-                        "json");
-                });
-                } else {
-                    inputUri.addClass("error");
-                    inputUri.after($('<img src="extension/rdf-extension/images/no.png" width="16" height="16" alt="invalid" class="validation" id="validation-img" />'));
-                    alert($.i18n('rdf-ext-menu/not-valid-uri'));
-                }
-    });
-	
-	var frame = DialogSystem.createDialog();
-    frame.width("500px");
-    dialog.appendTo(frame);
-    
-	self._level = DialogSystem.showDialog(frame);
-	
-};
-
-ReconciliationStanbolServiceDialog.prototype.printAddedService = function(container, obj, registered) {
-	var cached = (obj.local ? $.i18n('rdf-ext-menu/cached') : $.i18n('rdf-ext-menu/not-cached'));
-    var image = (registered ? "yes" : "no");
-    var label = (registered ? $.i18n('rdf-ext-menu/registered') : $.i18n('rdf-ext-menu/not-added'));
-    var sniper = '<dt><a href="' + obj.uri + '">' + obj.uri + '</a> <img src="extension/rdf-extension/images/' + image + '.png" width="16" height="16" alt="' + label + '" title="' + label + '" /></dt><dd><strong>' + obj.name + '</strong>, ' + cached + '</dd>';
-    if (!registered) {
-        sniper += '<dd>' + label + '</dd>';
-    }
-    container.append(sniper).fadeIn("slow");
 };
 
 function ReconciliationRdfServiceDialog(){
@@ -498,11 +399,6 @@ $(function(){
 			                    	 "id":"rdf/reconcile/dump",
 			                    	 label: $.i18n('rdf-ext-menu/based-rdf')+"...",
 			                    	 click: function() { RdfReconciliationManager.newRdfService(); }        	 
-			                     },
-			                     {
-			                    	 "id" : "rdf/reconcile/stanbol",
-			                    	 label: $.i18n('rdf-ext-menu/based-entityhub')+"...",
-			                    	 click: function() { RdfReconciliationManager.newStanbolService(); }        	 
 			                     }
 						]
 					
