@@ -1,5 +1,7 @@
 package org.deri.grefine.rdf;
 
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.lang.reflect.Array;
 import java.net.URI;
 import java.util.Properties;
@@ -64,11 +66,11 @@ public class CellLiteralNode implements CellNode{
         this.isRowNumberCell = isRowNumberCell;
         this.expression = exp;
     }
+
     @Override
     public Value[] createNode(URI baseUri, ValueFactory factory, RepositoryConnection con, Project project,
             Row row, int rowIndex,BNode[] blanks) {
         String[] val = null;
-
         	
         try{
             Object result = Util.evaluateExpression(project, expression, columnName, row, rowIndex);
@@ -80,11 +82,11 @@ public class CellLiteralNode implements CellNode{
             	int lngth = Array.getLength(result);
             	val = new String[lngth];
             	for(int i=0;i<lngth;i++){
-            		val[i] = Array.get(result,i).toString();
-            	}
-            }else if(result.toString().length()>0){
+					val[i] = toLexicalForm(Array.get(result,i), valueType);
+				}
+            } else if(result.toString().length()>0) {
             	val = new String[1];
-            	val[0] = result.toString();
+				val[0] = toLexicalForm(result, valueType);
             }
     	}catch(Exception e){
     		//an empty cell might result in an exception out of evaluating URI expression... so it is intended to eat the exception
@@ -97,20 +99,32 @@ public class CellLiteralNode implements CellNode{
         		Literal l;
             	if(this.valueType!=null){
                 	l = factory.createLiteral(val[i], factory.createIRI(valueType));
-            	}else{
+            	} else {
             		if(this.lang!=null){
             			l = factory.createLiteral(val[i],lang);
-            		}else{
+            		} else {
             			l = factory.createLiteral(val[i]);
             		}
             	}
             	ls[i] = l;
         	}
             return ls;
-        }else{
+        } else {
             return null;
         }
     }
+
+	static String toLexicalForm(Object value, String valueType) {
+		// OffsetDateTime.toString() drops zero seconds, which xsd:dateTime requires
+		if (value instanceof OffsetDateTime) {
+			if ("http://www.w3.org/2001/XMLSchema#date".equals(valueType)) {
+				// xsd:date must not carry a time of day
+				return ((OffsetDateTime) value).toLocalDate().toString();
+			}
+			return ((OffsetDateTime) value).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+		}
+		return value.toString();
+	}
 
 	@Override
 	public boolean isRowNumberCellNode() {
@@ -145,5 +159,4 @@ public class CellLiteralNode implements CellNode{
 		}
 		writer.writeEndObject();
 	}
-
 }

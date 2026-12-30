@@ -9,6 +9,8 @@ import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import static org.testng.Assert.assertEquals;
+
 public class CellLiteralNodeTest {
 	private ObjectMapper mapper = new ObjectMapper();
 	
@@ -63,5 +65,19 @@ public class CellLiteralNodeTest {
 				"     }";
 		CellLiteralNode node = mapper.readValue(json, CellLiteralNode.class);
 		TestUtils.isSerializedTo(node, json);
+	}
+
+	@Test
+	public void dateTimeKeepsZeroSeconds() {
+		assertEquals("2020-02-26T00:00:00Z",
+				CellLiteralNode.toLexicalForm(java.time.OffsetDateTime.parse("2020-02-26T00:00Z"),
+					"http://www.w3.org/2001/XMLSchema#dateTime"));
+	}
+
+	@Test
+	public void dateDropsTime() {
+		assertEquals("2020-02-26",
+				CellLiteralNode.toLexicalForm(java.time.OffsetDateTime.parse("2020-02-26T13:45Z"),
+						"http://www.w3.org/2001/XMLSchema#date"));
 	}
 }
