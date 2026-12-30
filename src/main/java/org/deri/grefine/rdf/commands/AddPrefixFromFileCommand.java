@@ -63,7 +63,7 @@ public class AddPrefixFromFileCommand extends RdfCommand {
 
             Repository repository = new SailRepository(
                     new ForwardChainingRDFSInferencer(new MemoryStore()));
-            repository.initialize();
+            repository.init();
             RepositoryConnection con = repository.getConnection();
             RDFFormat rdfFormat;
             if (format.equals("auto-detect")) {
@@ -89,7 +89,7 @@ public class AddPrefixFromFileCommand extends RdfCommand {
             respondJSON(response, CodeResponse.ok);
         } catch (IOException e){
             respondException(response, e);
-        } catch (org.eclipse.rdf4j.RDF4JException e){
+        } catch (org.eclipse.rdf4j.common.exception.RDF4JException e){
             respondException(response, e);
         } catch (Exception e){
             respondException(response, e);

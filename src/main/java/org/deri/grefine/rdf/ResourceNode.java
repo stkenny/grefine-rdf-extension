@@ -81,7 +81,7 @@ abstract public class ResourceNode implements Node {
     protected void addTypes(Resource[] rs,ValueFactory factory, RepositoryConnection con, URI baseUri) throws RepositoryException {
     	for(Resource r:rs){
     		for(RdfType type:this.getTypes()){
-    			Statement stmt = factory.createStatement(r, RDF.TYPE, factory.createURI(Util.resolveUri(baseUri, type.uri)));
+    			Statement stmt = factory.createStatement(r, RDF.TYPE, factory.createIRI(Util.resolveUri(baseUri, type.uri)));
     			con.add(stmt);
     		}
     	}
@@ -90,7 +90,7 @@ abstract public class ResourceNode implements Node {
     protected Resource[] addLinks(Resource[] rs,URI baseUri,ValueFactory factory,RepositoryConnection con, Project project,Row row,int rowIndex,BNode[] blanks) throws RepositoryException{
    		for(int i=0;i<getLinkCount();i++){
            	Link l = getLink(i);
-           	org.eclipse.rdf4j.model.URI p = factory.createURI(Util.resolveUri(baseUri, l.propertyUri));
+           	org.eclipse.rdf4j.model.IRI p = factory.createIRI(Util.resolveUri(baseUri, l.propertyUri));
            	Value[] os = l.target.createNode(baseUri, factory, con, project, row, rowIndex,blanks);
            	if(os!=null){
            		for(Value o:os){

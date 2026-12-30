@@ -50,7 +50,7 @@ class FakeImporter extends VocabularyImporter{
 	
 	private Repository getRepository(InputStream in, RDFFormat format) throws Exception{
 		Repository repository = new SailRepository(new MemoryStore());
-		repository.initialize();
+		repository.init();
 		RepositoryConnection con = repository.getConnection();
 		con.add(in, "", format);
 		con.close();

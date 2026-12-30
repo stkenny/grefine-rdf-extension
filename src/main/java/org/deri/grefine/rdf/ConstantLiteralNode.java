@@ -79,7 +79,7 @@ public class ConstantLiteralNode implements Node{
             Literal l ;
             if(this.valueType != null){
             	//TODO handle exception when valueType is not a valid URI
-                l = factory.createLiteral(this.value, factory.createURI(valueType));
+                l = factory.createLiteral(this.value, factory.createIRI(valueType));
             }else{
             	if(this.lang!=null){
             		l = factory.createLiteral(this.value, lang);

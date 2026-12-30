@@ -15,7 +15,7 @@ import org.deri.grefine.rdf.app.ApplicationContext;
 import org.deri.grefine.rdf.expr.RdfBinder;
 import org.deri.grefine.rdf.expr.functions.strings.Urlify;
 import org.eclipse.rdf4j.model.Resource;
-import org.eclipse.rdf4j.model.URI;
+import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.Value;
 import org.eclipse.rdf4j.model.ValueFactory;
 import org.eclipse.rdf4j.model.vocabulary.RDF;
@@ -69,7 +69,7 @@ public class RdfExporterTest {
 		exporter.export(project, new java.util.Properties(), engine, sw);
 
 		model = new SailRepository(new MemoryStore());
-		model.initialize();
+		model.init();
 		RepositoryConnection con = model.getConnection();
 		try {
 			con.add(new ByteArrayInputStream(sw.toString().getBytes(StandardCharsets.UTF_8)), "", RDFFormat.RDFXML);
@@ -176,44 +176,44 @@ public class RdfExporterTest {
 		RepositoryConnection con = null;
 		try{
 			Repository repo = new SailRepository(new MemoryStore());
-			repo.initialize();
+			repo.init();
 			con = repo.getConnection();
 			ValueFactory vf = con.getValueFactory();
 		
-			URI post = vf.createURI("http://reference.data.gov.uk/id/department/bis/post/101198");
-			con.add(vf.createStatement(post, RDF.TYPE, vf.createURI("http://reference.data.gov.uk/def/central-government/CivilServicePost")));
+			IRI post = vf.createIRI("http://reference.data.gov.uk/id/department/bis/post/101198");
+			con.add(vf.createStatement(post, RDF.TYPE, vf.createIRI("http://reference.data.gov.uk/def/central-government/CivilServicePost")));
 		
 			con.add(vf.createStatement(post, RDFS.LABEL, (Value)vf.createLiteral("Deputy Director - International Group","en")));
 		
-			URI person = vf.createURI("http://data.bis.gov.uk/data/organogram/2010-08-26/person0");
-			con.add(vf.createStatement(person, RDF.TYPE, vf.createURI("http://xmlns.com/foaf/0.1/Person")));
+			IRI person = vf.createIRI("http://data.bis.gov.uk/data/organogram/2010-08-26/person0");
+			con.add(vf.createStatement(person, RDF.TYPE, vf.createIRI("http://xmlns.com/foaf/0.1/Person")));
 			con.add(vf.createStatement(person, 
-								vf.createURI("http://xmlns.com/foaf/0.1/name"), vf.createLiteral( "Paula Freedman")));
+								vf.createIRI("http://xmlns.com/foaf/0.1/name"), vf.createLiteral( "Paula Freedman")));
 			con.add(vf.createStatement(person,
-					vf.createURI("http://xmlns.com/foaf/0.1/mbox"), vf.createURI("mailto:paula.freedman@ukti.gsi.gov.uk")));
+					vf.createIRI("http://xmlns.com/foaf/0.1/mbox"), vf.createIRI("mailto:paula.freedman@ukti.gsi.gov.uk")));
 			
-			Resource unit = vf.createURI("http://data.bis.gov.uk/data/organogram/2010-08-26/uk-trade-and-investment");
-			con.add(vf.createStatement(unit, vf.createURI("http://reference.data.gov.uk/def/central-government/hasPost"), post));
-			con.add(vf.createStatement(post, vf.createURI("http://reference.data.gov.uk/def/central-government/postIn"), unit));
-			con.add(vf.createStatement(post, vf.createURI("http://reference.data.gov.uk/def/central-government/heldBy"), person));
+			Resource unit = vf.createIRI("http://data.bis.gov.uk/data/organogram/2010-08-26/uk-trade-and-investment");
+			con.add(vf.createStatement(unit, vf.createIRI("http://reference.data.gov.uk/def/central-government/hasPost"), post));
+			con.add(vf.createStatement(post, vf.createIRI("http://reference.data.gov.uk/def/central-government/postIn"), unit));
+			con.add(vf.createStatement(post, vf.createIRI("http://reference.data.gov.uk/def/central-government/heldBy"), person));
 			
 			/*
 			 * 111912|	Bryan Welch|	G5|	Deputy Director - Legal Services Directorate B|	tbc|	BIS|	BIS|	Legal Services Group|	020 7215 3181|	bryan.welch@bis.gsi.gov.uk|	901575|	Stephen Braviner-Roman|	Senior Civil Service.Pay Band 1|	Active Assignment		TRUE	TRUE	FALSE
 			 */
-			URI post2 = vf.createURI("http://reference.data.gov.uk/id/department/bis/post/111912");
-			con.add(vf.createStatement(post2,RDF.TYPE,vf.createURI("http://reference.data.gov.uk/def/central-government/CivilServicePost")));
+			IRI post2 = vf.createIRI("http://reference.data.gov.uk/id/department/bis/post/111912");
+			con.add(vf.createStatement(post2,RDF.TYPE,vf.createIRI("http://reference.data.gov.uk/def/central-government/CivilServicePost")));
 			con.add(vf.createStatement(post2,RDFS.LABEL,vf.createLiteral("Deputy Director - Legal Services Directorate B","en")));
 			
-			URI person2 = vf.createURI("http://data.bis.gov.uk/data/organogram/2010-08-26/person1");
-			con.add(vf.createStatement(person2,RDF.TYPE,vf.createURI("http://xmlns.com/foaf/0.1/Person")));
-			con.add(vf.createStatement(person2,vf.createURI("http://xmlns.com/foaf/0.1/name"),vf.createLiteral("Bryan Welch")));
-			con.add(vf.createStatement(person2,vf.createURI("http://xmlns.com/foaf/0.1/mbox"),vf.createURI("mailto:bryan.welch@bis.gsi.gov.uk")));
+			IRI person2 = vf.createIRI("http://data.bis.gov.uk/data/organogram/2010-08-26/person1");
+			con.add(vf.createStatement(person2,RDF.TYPE,vf.createIRI("http://xmlns.com/foaf/0.1/Person")));
+			con.add(vf.createStatement(person2,vf.createIRI("http://xmlns.com/foaf/0.1/name"),vf.createLiteral("Bryan Welch")));
+			con.add(vf.createStatement(person2,vf.createIRI("http://xmlns.com/foaf/0.1/mbox"),vf.createIRI("mailto:bryan.welch@bis.gsi.gov.uk")));
 			
-			URI unit2 = vf.createURI("http://data.bis.gov.uk/data/organogram/2010-08-26/legal-services-group");
+			IRI unit2 = vf.createIRI("http://data.bis.gov.uk/data/organogram/2010-08-26/legal-services-group");
 			
-			con.add(vf.createStatement(unit2, vf.createURI("http://reference.data.gov.uk/def/central-government/hasPost"), post2));
-			con.add(vf.createStatement(post2, vf.createURI("http://reference.data.gov.uk/def/central-government/postIn"), unit2));
-			con.add(vf.createStatement(post2, vf.createURI("http://reference.data.gov.uk/def/central-government/heldBy"), person2));
+			con.add(vf.createStatement(unit2, vf.createIRI("http://reference.data.gov.uk/def/central-government/hasPost"), post2));
+			con.add(vf.createStatement(post2, vf.createIRI("http://reference.data.gov.uk/def/central-government/postIn"), unit2));
+			con.add(vf.createStatement(post2, vf.createIRI("http://reference.data.gov.uk/def/central-government/heldBy"), person2));
 			
 			return repo;
 		}finally{

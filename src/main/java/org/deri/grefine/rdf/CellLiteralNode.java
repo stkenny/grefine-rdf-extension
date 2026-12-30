@@ -96,7 +96,7 @@ public class CellLiteralNode implements CellNode{
         	for(int i=0;i<val.length;i++){
         		Literal l;
             	if(this.valueType!=null){
-                	l = factory.createLiteral(val[i], factory.createURI(valueType));
+                	l = factory.createLiteral(val[i], factory.createIRI(valueType));
             	}else{
             		if(this.lang!=null){
             			l = factory.createLiteral(val[i],lang);

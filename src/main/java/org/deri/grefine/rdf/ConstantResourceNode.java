@@ -38,7 +38,7 @@ public class ConstantResourceNode extends ResourceNode {
     public Resource[] createResource(URI baseUri, ValueFactory factory, Project project,
             Row row, int rowIndex,BNode[] blanks) {
         if(this.uri!=null & this.uri.length()>0){
-            Resource r =  factory.createURI(Util.resolveUri(baseUri, this.uri));
+            Resource r =  factory.createIRI(Util.resolveUri(baseUri, this.uri));
             return new Resource[]{r};
         }else{
             return null;

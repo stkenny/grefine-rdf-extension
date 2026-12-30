@@ -14,7 +14,7 @@ import org.deri.grefine.rdf.RdfSchema;
 import org.deri.grefine.rdf.app.ApplicationContext;
 import org.deri.grefine.rdf.expr.RdfBinder;
 import org.deri.grefine.rdf.expr.functions.strings.Urlify;
-import org.eclipse.rdf4j.model.URI;
+import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.ValueFactory;
 import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.eclipse.rdf4j.model.vocabulary.RDFS;
@@ -63,7 +63,7 @@ public class RdfExporterFacultyDataTest {
 		exporter.export(project, new java.util.Properties(), engine, sw);
 
 		model = new SailRepository(new MemoryStore());
-		model.initialize();
+		model.init();
 		RepositoryConnection con = model.getConnection();
 		try {
 			con.add(new ByteArrayInputStream(sw.toString().getBytes(StandardCharsets.UTF_8)), "", RDFFormat.RDFXML);
@@ -92,7 +92,7 @@ public class RdfExporterFacultyDataTest {
 		//see test2.xlsx and rdfschema2.png
 
 		Repository model = new SailRepository(new MemoryStore());
-		model.initialize();
+		model.init();
 		
 		RepositoryConnection con = null;
 		try{
@@ -100,35 +100,35 @@ public class RdfExporterFacultyDataTest {
 			ValueFactory vf = con.getValueFactory();
 			
 			//create persons 
-			URI person1 = addFoafPerson(vf, con, "http://lab.linkeddata.deri.ie/test#tim-finin", "Tim Finin", "finin@umbc.edu");
-			URI person2 = addFoafPerson(vf, con, "http://lab.linkeddata.deri.ie/test#lushan-han", "Lushan Han", "lushan@umbc.edu");
-			URI person3 = addFoafPerson(vf, con, "http://lab.linkeddata.deri.ie/test#wenjia-li", "Wenjia Li", "wenjia@umbc.edu");
+			IRI person1 = addFoafPerson(vf, con, "http://lab.linkeddata.deri.ie/test#tim-finin", "Tim Finin", "finin@umbc.edu");
+			IRI person2 = addFoafPerson(vf, con, "http://lab.linkeddata.deri.ie/test#lushan-han", "Lushan Han", "lushan@umbc.edu");
+			IRI person3 = addFoafPerson(vf, con, "http://lab.linkeddata.deri.ie/test#wenjia-li", "Wenjia Li", "wenjia@umbc.edu");
 		
 			//office numbers
-			URI officeNumberProp = vf.createURI("http://lab.linkeddata.deri.ie/test#officeNumber");
+			IRI officeNumberProp = vf.createIRI("http://lab.linkeddata.deri.ie/test#officeNumber");
 			con.add(vf.createStatement(person1, officeNumberProp, vf.createLiteral(329)));
 			con.add(vf.createStatement(person2, officeNumberProp, vf.createLiteral(377)));
 			con.add(vf.createStatement(person3, officeNumberProp, vf.createLiteral(377)));
 		
 			//advisor
-			URI advisor = vf.createURI("http://lab.linkeddata.deri.ie/test#anupam-joshi");
-			con.add(vf.createStatement(advisor, vf.createURI("http://xmlns.com/foaf/0.1/name"), vf.createLiteral("Anupam Joshi")));
-			URI advisorType = vf.createURI("http://lab.linkeddata.deri.ie/test#Advisor");
+			IRI advisor = vf.createIRI("http://lab.linkeddata.deri.ie/test#anupam-joshi");
+			con.add(vf.createStatement(advisor, vf.createIRI("http://xmlns.com/foaf/0.1/name"), vf.createLiteral("Anupam Joshi")));
+			IRI advisorType = vf.createIRI("http://lab.linkeddata.deri.ie/test#Advisor");
 			con.add(vf.createStatement(advisor, RDF.TYPE, advisorType));
 			con.add(vf.createStatement(person1, RDF.TYPE, advisorType));
 		
 			//university
-			URI university = vf.createURI("http://example.org/UMBC");
-			con.add(vf.createStatement(university,RDF.TYPE, vf.createURI("http://xmlns.com/foaf/0.1/Organization")));
+			IRI university = vf.createIRI("http://example.org/UMBC");
+			con.add(vf.createStatement(university,RDF.TYPE, vf.createIRI("http://xmlns.com/foaf/0.1/Organization")));
 			con.add(vf.createStatement(university,RDFS.LABEL,vf.createLiteral("University of Maryland Baltimore County","en")));
 		
-			URI memberProp = vf.createURI("http://xmlns.com/foaf/0.1/member");
+			IRI memberProp = vf.createIRI("http://xmlns.com/foaf/0.1/member");
 			con.add(vf.createStatement(person1,memberProp,university));
 			con.add(vf.createStatement(person2,memberProp,university));
 			con.add(vf.createStatement(person3,memberProp,university));
 		
 			//add advisor
-			URI advisorProp = vf.createURI("http://lab.linkeddata.deri.ie/test#advisor");
+			IRI advisorProp = vf.createIRI("http://lab.linkeddata.deri.ie/test#advisor");
 			con.add(vf.createStatement(person2,advisorProp,person1));
 			con.add(vf.createStatement(person3,advisorProp,advisor));
 		
@@ -191,11 +191,11 @@ public class RdfExporterFacultyDataTest {
 		return RdfSchema.reconstruct(o);
 	}
 	
-	private URI addFoafPerson(ValueFactory vf,RepositoryConnection con,String uri,String name,String email) throws Exception{
-		URI person = vf.createURI(uri);
-		con.add(vf.createStatement(person, RDF.TYPE, vf.createURI("http://xmlns.com/foaf/0.1/Person")));
-		con.add(vf.createStatement(person,vf.createURI("http://xmlns.com/foaf/0.1/name"),vf.createLiteral(name)));
-		con.add(vf.createStatement(person,vf.createURI("http://xmlns.com/foaf/0.1/mbox"),vf.createURI("mailto:" + email)));
+	private IRI addFoafPerson(ValueFactory vf,RepositoryConnection con,String uri,String name,String email) throws Exception{
+		IRI person = vf.createIRI(uri);
+		con.add(vf.createStatement(person, RDF.TYPE, vf.createIRI("http://xmlns.com/foaf/0.1/Person")));
+		con.add(vf.createStatement(person,vf.createIRI("http://xmlns.com/foaf/0.1/name"),vf.createLiteral(name)));
+		con.add(vf.createStatement(person,vf.createIRI("http://xmlns.com/foaf/0.1/mbox"),vf.createIRI("mailto:" + email)));
 		
 		return person;
 	}

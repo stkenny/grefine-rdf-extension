@@ -1,11 +1,13 @@
 package org.deri.grefine.rdf.vocab;
 
-import org.apache.any23.Any23;
-import org.apache.any23.http.HTTPClient;
-import org.apache.any23.source.DocumentSource;
-import org.apache.any23.source.HTTPDocumentSource;
-import org.apache.any23.writer.ReportingTripleHandler;
-import org.apache.any23.writer.RepositoryWriter;
+import java.io.InputStream;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import org.eclipse.rdf4j.rio.RDFFormat;
+import org.eclipse.rdf4j.rio.Rio;
 
 import org.eclipse.rdf4j.model.Value;
 import org.eclipse.rdf4j.query.BindingSet;
@@ -22,13 +24,61 @@ import org.eclipse.rdf4j.sail.memory.MemoryStore;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Map;
 
 public class VocabularyImporter {
 	
-	public void importVocabulary(String name, String uri, String fetchUrl, List<RDFSClass> classes, List<RDFSProperty> properties) throws VocabularyImportException {
-		boolean strictlyRdf = faultyContentNegotiation(uri);
-		Repository repository = getModel(fetchUrl, strictlyRdf);
-		getTerms(repository, name, uri, classes, properties);
+	private static final Map<String, String> FETCH_OVERRIDES = Map.of(
+    	"http://schema.org/", "https://schema.org/version/latest/schemaorg-current-http.ttl",
+    	"https://schema.org/", "https://schema.org/version/latest/schemaorg-current-https.ttl"
+	);
+
+	public void importVocabulary(String name, String uri, String fetchUrl,
+        List<RDFSClass> classes, List<RDFSProperty> properties) throws VocabularyImportException {
+        String effectiveFetch = FETCH_OVERRIDES.getOrDefault(uri, fetchUrl);
+		Repository repository = getModel(effectiveFetch);
+	    try {
+	        getTerms(repository, name, uri, classes, properties);
+	    } finally {
+	        repository.shutDown();
+	    }
+    }
+
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+        .followRedirects(HttpClient.Redirect.NEVER)
+        .connectTimeout(java.time.Duration.ofSeconds(15))
+        .build();
+
+    private static final String ACCEPT =
+    "text/turtle, application/rdf+xml;q=0.9, application/ld+json;q=0.8, "
+    + "application/n-triples;q=0.7, */*;q=0.1";
+
+	private static final int MAX_REDIRECTS = 15;
+
+	private HttpResponse<InputStream> fetch(String url, String accept)
+	        throws IOException, InterruptedException, VocabularyImportException {
+	    URI current = URI.create(url);
+	    for (int hops = 0; hops <= MAX_REDIRECTS; hops++) {
+	        HttpRequest req = HttpRequest.newBuilder(current)
+	                .header("Accept", accept)
+	                .header("User-Agent", "open-refine-rdf-extension")
+	                .timeout(java.time.Duration.ofSeconds(60))
+	                .GET().build();
+	        HttpResponse<InputStream> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofInputStream());
+	        int sc = resp.statusCode();
+	        if (sc == 301 || sc == 302 || sc == 303 || sc == 307 || sc == 308) {
+	            String loc = resp.headers().firstValue("Location").orElse(null);
+	            resp.body().close();
+	            if (loc == null) {
+	                throw new VocabularyImportException(
+	                        "HTTP " + sc + " without Location while fetching " + current, null);
+	            }
+	            current = current.resolve(loc);   // handles relative Location values
+	            continue;
+	        }
+	        return resp;
+	    }
+	    throw new VocabularyImportException("Too many redirects while fetching " + url, null);
 	}
 	
 	public void importVocabulary(String name, String uri, Repository repository, List<RDFSClass> classes, List<RDFSProperty> properties) throws VocabularyImportException {
@@ -50,7 +100,7 @@ public class VocabularyImporter {
 			+ "OPTIONAL {?resource skos:definition ?definition.} "
 			+ "OPTIONAL {?resource skos:definition ?en_definition. FILTER langMatches( lang(?en_definition), \"EN\" )  } "
 			+ "VALUES ?type { rdfs:Class owl:Class } "
-			+ "FILTER regex(str(?resource), \"^";
+			+ "FILTER STRSTARTS(str(?resource), \"";
 	private static final String CLASSES_QUERY_P2 = "\")}";
 
 	private static final String PROPERTIES_QUERY_P1 = PREFIXES
@@ -63,36 +113,64 @@ public class VocabularyImporter {
 			+ "OPTIONAL {?resource rdfs:comment ?en_description. FILTER langMatches( lang(?en_description), \"EN\" )  } "
 			+ "OPTIONAL {?resource skos:definition ?definition.} "
 			+ "OPTIONAL {?resource skos:definition ?en_definition. FILTER langMatches( lang(?en_definition), \"EN\" )  } "
-			+ "FILTER regex(str(?resource), \"^";
+			+ "FILTER STRSTARTS(str(?resource), \"";
 	private static final String PROPERTIES_QUERY_P2 = "\")}";
 
-	private Repository getModel(String url, boolean strictlyRdf) throws VocabularyImportException {
-		try {
-			Any23 runner;
-			if(strictlyRdf){
-				runner = new Any23("rdf-xml");
-			}else{
-				runner = new Any23();
-			}
-			runner.setHTTPUserAgent("open-refine-rdf-extension");
-			HTTPClient client = runner.getHTTPClient();
-			HTTPDocumentSource source = new HTTPDocumentSource(client, url);
+	private Repository getModel(String url) throws VocabularyImportException {
+	    Repository repository = null;
+	    try {
+	        HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+	                .header("Accept", ACCEPT)
+	                .header("User-Agent", "open-refine-rdf-extension")
+	                .timeout(java.time.Duration.ofSeconds(60))
+	                .GET()
+	                .build();
+	        HttpResponse<InputStream> resp = fetch(url, ACCEPT);
 
-			Repository repository = new SailRepository(
-					new ForwardChainingRDFSInferencer(new MemoryStore()));
-			repository.initialize();
+	        try (InputStream in = resp.body()) {
+	            if (resp.statusCode() / 100 != 2) {
+					String loc = resp.headers().firstValue("Location").orElse("-");
+					    throw new VocabularyImportException(
+					            "HTTP " + resp.statusCode() + " while fetching " + url
+					            + " (final URI: " + resp.uri() + ", Location: " + loc + ")", null);	            
+				}
 
-			RepositoryConnection con = repository.getConnection();
-			RepositoryWriter w = new RepositoryWriter(con);
-			ReportingTripleHandler reporter = new ReportingTripleHandler(w);
+	            String ct = resp.headers().firstValue("Content-Type")
+		        .map(c -> c.split(";")[0].trim().toLowerCase())
+		        .orElse("");
 
-			runner.extract(source, reporter);
-			return repository;
-		} catch (Throwable e) {
-			throw new VocabularyImportException(
-					"Unable to import vocabulary from " + url, e);
-		}
-	}
+				if (ct.equals("text/html") || ct.equals("application/xhtml+xml")) {
+				    throw new VocabularyImportException(
+				            "Server returned HTML, not RDF, for " + resp.uri()
+				            + ". Try a direct link to an RDF file (.rdf, .ttl, .nt, .jsonld).", null);
+				}
+
+				RDFFormat format = Rio.getParserFormatForMIMEType(ct)
+				        .or(() -> Rio.getParserFormatForFileName(resp.uri().getPath()))
+				        .orElse(RDFFormat.RDFXML);
+
+	            repository = new SailRepository(
+	                    new ForwardChainingRDFSInferencer(new MemoryStore()));
+	            repository.init();
+
+	            try (RepositoryConnection con = repository.getConnection()) {
+	                con.add(in, resp.uri().toString(), format);
+	            }
+	        }
+	        return repository;
+	    } catch (Throwable e) {
+	        if (repository != null) {
+	            repository.shutDown();
+	        }
+	        if (e instanceof VocabularyImportException) {
+	            throw (VocabularyImportException) e;
+	        }
+	        if (e instanceof InterruptedException) {
+	            Thread.currentThread().interrupt();
+	        }
+	        throw new VocabularyImportException("Unable to import vocabulary from " + url, e);
+	    }
+    }
 
 	protected void getTerms(Repository repos, String name, String uri, List<RDFSClass> classes, List<RDFSProperty> properties) throws VocabularyImportException {
 		try {
@@ -171,11 +249,5 @@ public class VocabularyImporter {
 			return v.stringValue();
 		}
 		return null;
-	}
-	
-	private boolean faultyContentNegotiation(String uri){
-		//we add an exceptional treatment for SKOS as their deployment does not handle Accept header properly
-		//SKOS always return HTML if the Accept header contains HTML regardless the other more preferred options
-		return uri.equals("http://www.w3.org/2004/02/skos/core#");
 	}
 }

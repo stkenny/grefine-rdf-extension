@@ -3,7 +3,7 @@
 
     <groupId>nl.dtls</groupId>
     <artifactId>rdf-extension</artifactId>
-    <version>1.6.0</version>
+    <version>1.7.0</version>
     <packaging>jar</packaging>
 
     <properties>
@@ -18,7 +18,6 @@
         <simmetrics.version>1.6.2</simmetrics.version>
         <guava.version>33.3.1-jre</guava.version>
 	<xerces.version>2.11.0</xerces.version>
-	<any23.version>2.6</any23.version>
 	<jackson.version>2.18.1</jackson.version>
     </properties>
 
@@ -36,6 +35,18 @@
           <url>https://jitpack.io</url>
         </repository>
     </repositories> 
+
+    <dependencyManagement>
+      <dependencies>
+        <dependency>
+          <groupId>org.eclipse.rdf4j</groupId>
+          <artifactId>rdf4j-bom</artifactId>
+	  <version>4.3.16</version>
+          <type>pom</type>
+          <scope>import</scope>
+        </dependency>
+      </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <!-- https://mvnrepository.com/artifact/org.openrefine/main -->
@@ -102,90 +113,6 @@
 	    </exclusions>
 	    <scope>provided</scope>
         </dependency>
-        <dependency>
-            <groupId>org.apache.any23</groupId>
-            <artifactId>apache-any23-core</artifactId>
-            <version>${any23.version}</version>
-	    <exclusions>
-              <exclusion>
-                <groupId>xerces</groupId>
-                <artifactId>xercesImpl</artifactId>
-	      </exclusion>
-	      <exclusion>
-		<groupId>commons-io</groupId>
-                <artifactId>commons-io</artifactId>
-	      </exclusion>
-              <exclusion>
-                <groupId>commons-logging-api</groupId>
-                <artifactId>commons-logging-api</artifactId>
-	      </exclusion>
-              <exclusion>
-                <groupId>com.fasterxml.jackson.core</groupId>
-                <artifactId>jackson-core</artifactId>
-              </exclusion>
-              <exclusion>
-                <groupId>com.fasterxml.jackson.core</groupId>
-                <artifactId>jackson-databind</artifactId>
-              </exclusion>
-              <exclusion>
-                <groupId>commons-logging</groupId>
-                <artifactId>commons-logging</artifactId>
-              </exclusion>
-              <!-- Exclude so we use our choice of versions -->
-              <exclusion>
-                <groupId>org.apache.httpcomponents</groupId>
-                <artifactId>httpclient-cache</artifactId>
-              </exclusion>
-              <exclusion>
-                <groupId>org.apache.httpcomponents</groupId>
-                <artifactId>httpclient</artifactId>
-              </exclusion>
-              <exclusion>
-                <groupId>org.apache.httpcomponents</groupId>
-                <artifactId>httpclient-osgi</artifactId>
-              </exclusion>
-              <exclusion>
-                <groupId>org.apache.httpcomponents</groupId>
-                <artifactId>httpcore-osgi</artifactId>
-              </exclusion>
-              <exclusion>
-                <groupId>org.slf4j</groupId>
-                <artifactId>slf4j-api</artifactId>
-              </exclusion>
-              <exclusion>
-                <groupId>org.eclipse.rdf4j</groupId>
-                <artifactId>rdf4j-model</artifactId>
-	      </exclusion>
-	      <exclusion>
-                <groupId>org.eclipse.rdf4j</groupId>
-	        <artifactId>rdf4j-rio-api</artifactId>
-	      </exclusion>
-          </exclusions>
-        </dependency>
-
-        <dependency>
-            <groupId>org.apache.any23</groupId>
-            <artifactId>apache-any23-mime</artifactId>
-            <version>${any23.version}</version>
-            <exclusions>
-	    <exclusion>
-                <groupId>com.fasterxml.jackson.core</groupId>
-                <artifactId>jackson-core</artifactId>
-              </exclusion>
-              <exclusion>
-                <groupId>com.fasterxml.jackson.core</groupId>
-                <artifactId>jackson-databind</artifactId>
-	      </exclusion>
-              <exclusion>
-                <groupId>com.fasterxml.jackson.core</groupId>
-                <artifactId>jackson-annotations</artifactId>
-              </exclusion>
-	      <exclusion>
-                <groupId>org.apache.httpcomponents</groupId>
-                <artifactId>httpclient</artifactId>
-              </exclusion>
-            </exclusions>
-        </dependency>
 	
 	<dependency>
             <groupId>commons-fileupload</groupId>
@@ -201,66 +128,38 @@
            <version>1.5</version>
            <scope>provided</scope>
         </dependency>
-        
+
+        <dependency><groupId>org.eclipse.rdf4j</groupId><artifactId>rdf4j-repository-sail</artifactId></dependency>
+        <dependency><groupId>org.eclipse.rdf4j</groupId><artifactId>rdf4j-sail-memory</artifactId></dependency>
+        <dependency><groupId>org.eclipse.rdf4j</groupId><artifactId>rdf4j-sail-inferencer</artifactId></dependency>
+        <dependency><groupId>org.eclipse.rdf4j</groupId><artifactId>rdf4j-rio-rdfxml</artifactId></dependency>
+        <dependency><groupId>org.eclipse.rdf4j</groupId><artifactId>rdf4j-rio-turtle</artifactId></dependency>
+        <dependency><groupId>org.eclipse.rdf4j</groupId><artifactId>rdf4j-rio-ntriples</artifactId></dependency>
+        <dependency><groupId>org.eclipse.rdf4j</groupId><artifactId>rdf4j-rio-jsonld</artifactId></dependency>
+
         <dependency>
             <groupId>org.eclipse.rdf4j</groupId>
             <artifactId>rdf4j-queryparser-sparql</artifactId>
-            <version>${rdf4j.version}</version>
         </dependency>
         <dependency>
             <groupId>org.eclipse.rdf4j</groupId>
             <artifactId>rdf4j-queryresultio-sparqlxml</artifactId>
-            <version>${rdf4j.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.eclipse.rdf4j</groupId>
-            <artifactId>rdf4j-repository-sail</artifactId>
-            <version>${rdf4j.version}</version>
         </dependency>
         <dependency>
             <groupId>org.eclipse.rdf4j</groupId>
             <artifactId>rdf4j-repository-sparql</artifactId>
-            <version>${rdf4j.version}</version>
         </dependency>
         <dependency>
             <groupId>org.eclipse.rdf4j</groupId>
             <artifactId>rdf4j-rio-n3</artifactId>
-            <version>${rdf4j.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.eclipse.rdf4j</groupId>
-            <artifactId>rdf4j-rio-ntriples</artifactId>
-            <version>${rdf4j.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.eclipse.rdf4j</groupId>
-            <artifactId>rdf4j-rio-rdfxml</artifactId>
-            <version>${rdf4j.version}</version>
         </dependency>
         <dependency>
             <groupId>org.eclipse.rdf4j</groupId>
             <artifactId>rdf4j-rio-trix</artifactId>
-            <version>${rdf4j.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.eclipse.rdf4j</groupId>
-            <artifactId>rdf4j-rio-turtle</artifactId>
-            <version>${rdf4j.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.eclipse.rdf4j</groupId>
-            <artifactId>rdf4j-sail-inferencer</artifactId>
-            <version>${rdf4j.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.eclipse.rdf4j</groupId>
-            <artifactId>rdf4j-sail-memory</artifactId>
-            <version>${rdf4j.version}</version>
         </dependency>
          <dependency>
             <groupId>org.eclipse.rdf4j</groupId>
             <artifactId>rdf4j-sail-lucene</artifactId>
-            <version>${rdf4j.version}</version>
         </dependency>
 
         <!-- https://mvnrepository.com/artifact/com.github.mpkorstanje/simmetrics-core -->

@@ -49,16 +49,16 @@ public class CellResourceNode extends ResourceNode implements CellNode{
             }
             if(result.getClass().isArray()){
             	int length = Array.getLength(result);
-            	Resource[] rs = new org.eclipse.rdf4j.model.URI[length];
+            	Resource[] rs = new org.eclipse.rdf4j.model.IRI[length];
             	for(int i=0;i<length;i++){
             		String uri = Util.resolveUri(baseUri,  Array.get(result, i).toString());
-            		rs[i] = factory.createURI(uri);
+            		rs[i] = factory.createIRI(uri);
             	}
             	return rs;
             }
             if(result.toString().length()>0){
             	String uri = Util.resolveUri(baseUri, result.toString());
-                return new Resource[] {factory.createURI(uri)};
+                return new Resource[] {factory.createIRI(uri)};
             }else{
                 return null;
             }

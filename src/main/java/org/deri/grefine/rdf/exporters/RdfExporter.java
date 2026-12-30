@@ -147,7 +147,7 @@ public class RdfExporter implements WriterExporter {
 
             //initializing repository
             model = new SailRepository(new MemoryStore());
-            model.initialize();
+            model.init();
         }
 
         public void end(Project project) {
