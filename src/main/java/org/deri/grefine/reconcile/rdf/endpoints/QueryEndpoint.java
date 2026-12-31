@@ -54,4 +54,6 @@ public interface QueryEndpoint {
 	
 	public void write(JsonGenerator writer) throws JsonGenerationException, IOException;
 	public void initialize(FileInputStream in);
+
+	public org.apache.jena.query.ResultSet select(String sparql);
 }

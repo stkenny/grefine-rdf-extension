@@ -94,14 +94,19 @@ public class Rdf4jTextSparqlQueryFactory extends AbstractSparqlQueryFactory {
 
     @Override
     public String getPropertySuggestSparqlQuery(String prefix, String typeUri, int limit) {
-        return SUGGEST_PROPERTY_WITH_SPECIFIC_SUBJECT_TYPE_QUERY_TEMPLATE.replaceAll("\\[\\[QUERY\\]\\]", escapeQuery(prefix)).
-                replaceAll("\\[\\[LIMIT\\]\\]", String.valueOf(limit))
-                .replace("[[TYPE_URI]]", typeUri);
+        String safe = prefix.replace("\\", "\\\\").replace("'", "\\'");
+        return SUGGEST_PROPERTY_WITH_SPECIFIC_SUBJECT_TYPE_QUERY_TEMPLATE
+            .replace("[[TYPE_URI]]", typeUri)
+            .replace("[[LIMIT]]", String.valueOf(limit))
+            .replace("[[QUERY]]", safe); // last, so typed text is never re-substituted
     }
 
     @Override
     public String getPropertySuggestSparqlQuery(String prefix, int limit) {
-        return SUGGEST_PROPERTY_QUERY_TEMPLATE.replaceAll("\\[\\[QUERY\\]\\]", prefix).replaceAll("\\[\\[LIMIT\\]\\]", String.valueOf(limit));
+        String safe = prefix.replace("\\", "\\\\").replace("'", "\\'");
+        return SUGGEST_PROPERTY_QUERY_TEMPLATE
+            .replace("[[QUERY]]", safe)
+            .replace("[[LIMIT]]", String.valueOf(limit));
     }
 
     @Override
@@ -111,7 +116,6 @@ public class Rdf4jTextSparqlQueryFactory extends AbstractSparqlQueryFactory {
                 .replace("[[LIMIT]]", String.valueOf(limit));
     }
 
-
     @Override
     public ImmutableList<SearchResultItem> wrapTypeSuggestResultSet(ResultSet resultSet, String prefix, int limit) {
         List<SearchResultItem> result = new ArrayList<SearchResultItem>();
@@ -119,20 +123,31 @@ public class Rdf4jTextSparqlQueryFactory extends AbstractSparqlQueryFactory {
             QuerySolution sol = resultSet.nextSolution();
             String pUri = sol.getResource("type").getURI();
             String label = getPreferredLabel(sol);
+            if (label.isEmpty()) {
+                label = pUri.substring(Math.max(pUri.lastIndexOf('/'), pUri.lastIndexOf('#')) + 1);
+            }
             result.add(new SearchResultItem(pUri, label));
         }
         return ImmutableList.copyOf(result);
     }
 
     @Override
-    public ImmutableList<SearchResultItem> wrapPropertySuggestResultSet(ResultSet resultSet, String prefix, int limit) {
+    public ImmutableList<SearchResultItem> wrapPropertySuggestResultSet(
+        ResultSet resultSet, String prefix, int limit) {
+
         List<SearchResultItem> result = new ArrayList<SearchResultItem>();
+
         while (resultSet.hasNext()) {
             QuerySolution sol = resultSet.nextSolution();
             String pUri = sol.getResource("p").getURI();
             String label = getPreferredLabel(sol);
+            if (label.isEmpty()) {
+                label = pUri.substring(Math.max(pUri.lastIndexOf('/'), pUri.lastIndexOf('#')) + 1);
+            }
+
             result.add(new SearchResultItem(pUri, label));
         }
+
         return ImmutableList.copyOf(result);
     }
 
@@ -176,7 +191,7 @@ public class Rdf4jTextSparqlQueryFactory extends AbstractSparqlQueryFactory {
         ArrayList<String> propertyTextQueries = new ArrayList<>();
         for(String propertyUri : searchPropertyUris){
             propertyTextQueries.add(
-                    "{ ?entity search:matches [search:query '[[QUERY]]*'; search:property <" + propertyUri +">] . " +
+                    "{ ?entity search:matches [search:query '[[QUERY]]*'; search:property <" + propertyUri +">; search:score ?score1] . " +
                             "?entity <" + propertyUri + "> ?label . }");
         }
         return StringUtils.join(propertyTextQueries, " UNION ", "", "", "");
@@ -203,47 +218,41 @@ public class Rdf4jTextSparqlQueryFactory extends AbstractSparqlQueryFactory {
     }
 
     private static final String SUGGEST_TYPE_QUERY_TEMPLATE =
-            "PREFIX search: <http://www.openrdf.org/contrib/lucenesail#> " +
-                    "PREFIX rdfs:<http://www.w3.org/2000/01/rdf-schema#> " +
-                    "PREFIX skos:<http://www.w3.org/2004/02/skos/core#> " +
-                    "SELECT DISTINCT ?type ?label1 ?score1 ?label2 ?score2 " +
-                    "WHERE {" +
-                    "[] a ?type. " +
-                    "OPTIONAL {?type search:matches [search:query '[[QUERY]]*'; search:property rdfs:label; search:score ?score1] . " +
-                    "?type rdfs:label ?label1 . }" +
-                    "OPTIONAL {?type search:matches [search:query '[[QUERY]]*'; search:property skos:prefLabel; search:score ?score2] ." +
-                    "?type skos:prefLabel ?label2 . } " +
-                    "FILTER (bound(?label1) || bound(?label2))" +
-                    "} LIMIT [[LIMIT]]";
+        "SELECT DISTINCT ?type " +
+        "WHERE { " +
+        "  ?s a ?type . " +
+        "  FILTER (STRSTARTS( " +
+        "    LCASE(REPLACE(STR(?type), \"^.*[/#]\", \"\")), " +
+        "    LCASE('[[QUERY]]') " +
+        "  )) " +
+        "} " +
+        "ORDER BY ?type " +
+        "LIMIT [[LIMIT]]";
 
     private static final String SUGGEST_PROPERTY_WITH_SPECIFIC_SUBJECT_TYPE_QUERY_TEMPLATE =
-            "PREFIX search: <http://www.openrdf.org/contrib/lucenesail#> " +
-                    "PREFIX rdfs:<http://www.w3.org/2000/01/rdf-schema#> " +
-                    "PREFIX skos:<http://www.w3.org/2004/02/skos/core#> " +
-                    "SELECT DISTINCT ?p ?label1 ?score1 ?label2 ?score2 " +
-                    "WHERE{" +
-                    "[] a <[[TYPE_URI]]>; " +
-                    "?p ?v. " +
-                    "OPTIONAL {?p search:matches [search:query '[[QUERY]]*'; search:property rdfs:label; search:score ?score1] . " +
-                    "?p rdfs:label ?label1. }" +
-                    "OPTIONAL {?p search:matches [search:query '[[QUERY]]*'; search:property skos:prefLabel; search:score ?score2] . " +
-                    "?p skos:prefLabel ?label2 . }" +
-                    "FILTER (bound(?label1) || bound(?label2))" +
-                    "} LIMIT [[LIMIT]]";
+        "SELECT DISTINCT ?p " +
+        "WHERE { " +
+        " ?s a <[[TYPE_URI]]> . " +
+        "  ?s ?p ?v . " +
+        "  FILTER (STRSTARTS( " +
+        "    LCASE(REPLACE(STR(?p), \"^.*[/#]\", \"\")), " +
+        "    LCASE('[[QUERY]]') " +
+        "  )) " +
+        "} " +
+        "ORDER BY ?p " +
+        "LIMIT [[LIMIT]]";
 
     private static final String SUGGEST_PROPERTY_QUERY_TEMPLATE =
-            "PREFIX search: <http://www.openrdf.org/contrib/lucenesail#> " +
-                    "PREFIX rdfs:<http://www.w3.org/2000/01/rdf-schema#> " +
-                    "PREFIX skos:<http://www.w3.org/2004/02/skos/core#> " +
-                    "SELECT DISTINCT ?p ?label1 ?score1 ?label2 ?score2 " +
-                    "WHERE { " +
-                    "[] ?p ?v. " +
-                    "OPTIONAL {?p search:matches [search:query '[[QUERY]]*'; search:property rdfs:label; search:score ?score1 . " +
-                    "?p rdfs:label ?label1. }" +
-                    "OPTIONAL {?p search:matches [search:query '[[QUERY]]*'; search:property skos:prefLabel; search:score ?score2] . " +
-                    "?p skos:prefLabel ?label2. }" +
-                    "FILTER (bound(?label1) || bound(?label2))" +
-                    " } LIMIT [[LIMIT]]";
+        "SELECT DISTINCT ?p " +
+        "WHERE { " +
+        "  ?s ?p ?v . " +
+        "  FILTER (STRSTARTS( " +
+        "    LCASE(REPLACE(STR(?p), \"^.*[/#]\", \"\")), " +
+        "    LCASE('[[QUERY]]') " +
+        "  )) " +
+        "} " +
+        "ORDER BY ?p " +
+        "LIMIT [[LIMIT]]";
 
     private static final String RECONCILE_QUERY_TEMPLATE =
             "PREFIX search: <http://www.openrdf.org/contrib/lucenesail#> " +
@@ -257,7 +266,7 @@ public class Rdf4jTextSparqlQueryFactory extends AbstractSparqlQueryFactory {
                     "[[TYPE_FILTER]]" +
                     "[[CONTEXT_FILTER]]" +
                     " FILTER (isIRI(?entity))} GROUP BY ?entity ?label " +
-                    "LIMIT [[LIMIT]]";
+                    "ORDER BY DESC(MAX(?score1)) LIMIT [[LIMIT]]";
 
     private static final String SINGLE_LABEL_PROPERTY_RECONCILE_QUERY_TEMPLATE =
             "PREFIX rdfs:<http://www.w3.org/2000/01/rdf-schema#> " +
@@ -271,7 +280,7 @@ public class Rdf4jTextSparqlQueryFactory extends AbstractSparqlQueryFactory {
                     "[[TYPE_FILTER]]" +
                     "[[CONTEXT_FILTER]]" +
                     "}GROUP BY ?entity ?label " +
-                    "ORDER BY DESC(?score1) LIMIT [[LIMIT]]";
+                    "ORDER BY DESC(MAX(?score1)) LIMIT [[LIMIT]]";
 
     private static final String PROPERTY_FILTER = "?entity <[[PROPERTY_URI]]> [[VALUE]]. ";
 

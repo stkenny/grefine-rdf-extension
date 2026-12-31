@@ -95,6 +95,17 @@ public class GRefineServiceManager {
         return registry.multiReconcile(service, queries);
     }
 
+    public String proposeProperties(String serviceName, HttpServletRequest request) {
+        String limit = request.getParameter("limit");
+        int max = limit != null && limit.matches("[0-9]{1,4}") ? Integer.parseInt(limit) : 50;
+        return registry.proposeProperties(getService(serviceName), request.getParameter("type"), max,
+                request.getParameter("callback"));
+    }
+
+    public String extend(String serviceName, HttpServletRequest request) throws IOException {
+        return registry.extend(getService(serviceName), request.getParameter("extend"));
+    }
+
     public String suggestType(String serviceName, HttpServletRequest request) throws JsonGenerationException, JsonMappingException, IOException {
         ReconciliationService service = getService(serviceName);
         String callback = request.getParameter("callback");

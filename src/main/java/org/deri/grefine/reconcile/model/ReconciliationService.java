@@ -101,6 +101,12 @@ public interface ReconciliationService{
 	 * save the data if any. this method should only save the data of the service not its metadata. metadata is id, name and other configuration
 	 * example of data to be save is the RDF model for a dump-based service.
 	 */
+	public com.fasterxml.jackson.databind.node.ObjectNode proposeProperties(String typeId, int limit,
+			java.util.function.Function<String, String> namer);
+
+	public com.fasterxml.jackson.databind.node.ObjectNode extend(String json,
+			java.util.function.Function<String, String> namer) throws IOException;
+
 	public void save(FileOutputStream out) throws IOException;
 
 	public void writeAsJson(JsonGenerator w) throws JsonGenerationException, IOException;

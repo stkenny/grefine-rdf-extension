@@ -4,7 +4,7 @@ importPackage(org.deri.grefine.reconcile.commands);
 var GRefineServiceManager = Packages.org.deri.grefine.reconcile.GRefineServiceManager;
 
 var rdfReconcileExtension = {
-	urlRegex : /^services\/[-.a-zA-Z0-9_]+((\/(pre)?view((\/template)?))|((\/suggest\/(type|property|entity)(\/(pre)?view)?)?$))/g,
+	urlRegex : /^services\/[-.a-zA-Z0-9_]+((\/(pre)?view((\/template)?))|((\/suggest\/(type|property|entity)(\/(pre)?view)?)?$)|(\/properties$))/g,
 	suggestUrlRegex: /^services\/[-.a-zA-Z0-9_]+\/suggest\/(type|property|entity)$/g,
 	flyoutUrlRegex: /^services\/[-.a-zA-Z0-9_]+\/suggest\/(type|property|entity)\/preview/g,
 	previewUrlRegex:/^services\/[-.a-zA-Z0-9_]+\/preview/g,
@@ -47,12 +47,18 @@ var rdfReconcileExtension = {
 				//it is a preview resource request
 				return 'preview-resource';
 			}
+			if(/\/properties$/.test(path)){
+				return 'propose-properties';
+			}
 			//metadata request is a GET request with 'callback' parameter
 			if(parameters.contains('callback')){
 				return 'metadata';
 			}
 		}else if(method == 'POST'){
 			//multi reconcile request is a POST request that has 'queries' parameter (not necessarily alone)
+			if(parameters.contains('extend')){
+				return 'extend';
+			}
 			if(parameters.contains('queries')){
 				return 'multi-reconcile';
 			}
@@ -196,6 +202,10 @@ function process(path, request, response) {
     			jsonResponse = GRefineServiceManager.singleton.metadata(serviceName,request);
     		}else if(command==='multi-reconcile'){
     			jsonResponse = GRefineServiceManager.singleton.multiReconcile(serviceName,request);
+    		}else if (command==='propose-properties'){
+    			jsonResponse = GRefineServiceManager.singleton.proposeProperties(serviceName,request);
+    		}else if (command==='extend'){
+    			jsonResponse = GRefineServiceManager.singleton.extend(serviceName,request);
     		}else if (command==='suggest-type'){
     			jsonResponse = GRefineServiceManager.singleton.suggestType(serviceName,request);
     		}else if (command==='flyout-type'){

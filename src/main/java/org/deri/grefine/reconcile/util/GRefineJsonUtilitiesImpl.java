@@ -84,6 +84,11 @@ public class GRefineJsonUtilitiesImpl implements GRefineJsonUtilities {
 		suggestObj.put("entity", entitySearchObj);
 		
 		obj.put("suggest", suggestObj);
+
+		//data extension
+		ObjectNode proposeObj = obj.putObject("extend").putObject("propose_properties");
+		proposeObj.put("service_url", baseServiceUrl);
+		proposeObj.put("service_path", "/properties");
 		
 		return getJsonP(callback, obj);
 	}
@@ -161,7 +166,7 @@ public class GRefineJsonUtilitiesImpl implements GRefineJsonUtilities {
 	
 	@Override
 	public String getJsonP(String callback, ObjectNode obj){
-		return callback + "(" + obj + ");";
+		return callback == null ? obj.toString() : callback + "(" + obj + ");";
 	}
 	
 	@Override

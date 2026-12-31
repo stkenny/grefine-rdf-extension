@@ -261,4 +261,19 @@ public class ServiceRegistry {
         }
     }
 
+
+    public String proposeProperties(ReconciliationService service, String typeId, int limit, String callback) {
+        com.fasterxml.jackson.databind.node.ObjectNode obj = service.proposeProperties(typeId, limit, this::shortName);
+        return callback == null ? obj.toString() : callback + "(" + obj + ");";
+    }
+
+    public String extend(ReconciliationService service, String json) throws java.io.IOException {
+        return service.extend(json, this::shortName).toString();
+    }
+
+    private String shortName(String uri) {
+        int end = uri.indexOf('#') != -1 ? uri.indexOf('#') + 1 : uri.lastIndexOf('/') + 1;
+        String prefix = prefixManager.getPrefix(uri.substring(0, end));
+        return prefix == null ? uri : prefix + ":" + uri.substring(end);
+    }
 }

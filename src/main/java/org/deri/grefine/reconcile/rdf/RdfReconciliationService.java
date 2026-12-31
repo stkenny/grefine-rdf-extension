@@ -72,6 +72,18 @@ public class RdfReconciliationService extends AbstractReconciliationService {
     }
 
     @Override
+    public com.fasterxml.jackson.databind.node.ObjectNode proposeProperties(String typeId, int limit,
+            java.util.function.Function<String, String> namer) {
+        return new DataExtension(queryEndpoint::select, searchPropertyUris, namer).propose(typeId, limit);
+    }
+
+    @Override
+    public com.fasterxml.jackson.databind.node.ObjectNode extend(String json,
+            java.util.function.Function<String, String> namer) throws IOException {
+        return new DataExtension(queryEndpoint::select, searchPropertyUris, namer).extend(json);
+    }
+
+    @Override
     public ImmutableList<SearchResultItem> suggestType(String prefix) {
         return this.queryEndpoint.suggestType(prefix, limitForSuggestion);
     }

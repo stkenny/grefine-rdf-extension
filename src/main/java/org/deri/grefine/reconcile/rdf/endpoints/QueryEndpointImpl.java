@@ -137,6 +137,11 @@ public class QueryEndpointImpl implements QueryEndpoint {
         queryExecutor.initialize(in);
     }
 
+    @Override
+    public ResultSet select(String sparql) {
+        return queryExecutor.sparql(sparql);
+    }
+
     //String key to identify the type of the Query Endpoint
     protected String getType() {
         return "default";
