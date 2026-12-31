@@ -106,7 +106,7 @@ public class ReconciliationRequest {
 		if(propertiesNode.isArray()){
 			ArrayNode propertiesArray = (ArrayNode) propertiesNode;
 			for(int i=0; i<propertiesArray.size();i+=1){
-				JsonNode propertyNode = propertiesArray.get(0);
+				JsonNode propertyNode = propertiesArray.get(i);
 				JsonNode pidNode = propertyNode.path("pid");
 				if(pidNode.isMissingNode()){
 					//only support strongly-identified properties
