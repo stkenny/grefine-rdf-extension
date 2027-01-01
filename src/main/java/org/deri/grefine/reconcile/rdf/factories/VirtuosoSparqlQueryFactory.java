@@ -37,7 +37,8 @@ public class VirtuosoSparqlQueryFactory extends AbstractSparqlQueryFactory{
 			typeFilter = TYPE_FILTER.replace("[[TYPE_URIS_LIST]]",typesList);
 		}
 		
-		int limit = getQueryLimit(request.getLimit());
+		//fetch well beyond the requested number: the text score order is a poor guide to name similarity
+		int limit = Math.max(getQueryLimit(request.getLimit()), MIN_TEXT_SEARCH_ROWS);
 		String formattedQuery = formatTextQueryString(request.getQueryString());
 		
 		//prepare context filter
@@ -53,6 +54,28 @@ public class VirtuosoSparqlQueryFactory extends AbstractSparqlQueryFactory{
 										.replace("[[LIMIT]]",String.valueOf(limit));
 	}
 	
+	/**
+	 * cheap lookup of resources whose label equals the query, either in English or untagged
+	 */
+	public String getExactMatchReconciliationSparqlQuery(ReconciliationRequest request, ImmutableList<String> searchPropertyUris){
+		String value = request.getQueryString().trim()
+				.replace("\\", "\\\\").replace("\"", "\\\"")
+				.replace("\n", "\\n").replace("\r", "\\r");
+		String typesList = prepareSparqlList(request.getTypes());
+		String typeFilter = typesList.isEmpty() ? "" : TYPE_FILTER.replace("[[TYPE_URIS_LIST]]", typesList);
+		StringBuilder contextFilter = new StringBuilder();
+		for(PropertyContext prop : request.getContext().getProperties()){
+			contextFilter.append(PROPERTY_FILTER.replace("[[PROPERTY_URI]]", prop.getPid()).replace("[[VALUE]]", prop.getV().asSparqlValue()));
+		}
+		return "SELECT DISTINCT ?entity ?label WHERE {" +
+				"VALUES ?label { \"" + value + "\"@en \"" + value + "\" } " +
+				"VALUES ?p { <" + String.join("> <", searchPropertyUris) + "> } " +
+				"?entity ?p ?label. " +
+				typeFilter +
+				contextFilter +
+				"FILTER isIRI(?entity). } LIMIT " + Math.max(getQueryLimit(request.getLimit()), MIN_TEXT_SEARCH_ROWS);
+	}
+
 	@Override
 	public String getTypeSuggestSparqlQuery(String prefix, int limit) {
 		//We couldn't use parameterised query because ARQ 2.8.7 does not support QuerySolutionMap with sparqlService i.e. can't be used with remote SPARQL endpoints :-( #shame
@@ -101,7 +124,8 @@ public class VirtuosoSparqlQueryFactory extends AbstractSparqlQueryFactory{
 	 * signaling that this term is mandatory. tokenization is based on spaces  
 	 */
 	protected String formatTextQueryString(String query){
-		return "+" + query.trim().replaceAll("[\\s]+", " +").replaceAll("'", "\\\\\\\\'");
+		//punctuation such as the comma in "Gambia, The" is not part of a search word
+		return "+" + query.replaceAll("[,;:()\\[\\]\"!&|]+", " ").trim().replaceAll("[\\s]+", " +").replaceAll("'", "\\\\\\\\'");
 	}
 	
 	private String prepareSparqlList(String[] uris){
@@ -121,6 +145,8 @@ public class VirtuosoSparqlQueryFactory extends AbstractSparqlQueryFactory{
 	
 	//TODO accept as a parameter
 	private static final int AVERAGE_NUM_OF_LABELS = 2;
+	
+	private static final int MIN_TEXT_SEARCH_ROWS = 50;
 	
 	private static final String RECONCILE_QUERY_TEMPLATE =
 		"SELECT DISTINCT ?entity ?label ?score1 " +

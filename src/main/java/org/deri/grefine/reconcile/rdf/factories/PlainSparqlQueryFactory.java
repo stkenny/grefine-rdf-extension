@@ -56,14 +56,12 @@ public class PlainSparqlQueryFactory extends AbstractSparqlQueryFactory{
 			}
 			seen.add(entityUri);
 			ScoredLabel scoredLabel = getPreferredLabel(solution, queryString, searchPropertyUris);
-			if(scoredLabel.score >= matchThreshold){
-				if(match){
-					moreThanOneMatch = true;
-				}else{
-					match = true;
-				}
+			boolean isMatch = scoredLabel.score >= matchThreshold;
+			if(isMatch){
+				moreThanOneMatch |= match;
+				match = true;
 			}
-			ReconciliationCandidate candidate = new ReconciliationCandidate(entity.getURI(), scoredLabel.label, new String[] {}, scoredLabel.score,match);
+			ReconciliationCandidate candidate = new ReconciliationCandidate(entity.getURI(), scoredLabel.label, new String[] {}, scoredLabel.score,isMatch);
 			
 			candidates.add(candidate);
 		}

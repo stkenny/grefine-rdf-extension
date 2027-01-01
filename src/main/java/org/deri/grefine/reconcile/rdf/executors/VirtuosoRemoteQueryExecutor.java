@@ -8,6 +8,7 @@ import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonGenerationException;
 
 import org.apache.jena.query.ResultSet;
+import org.apache.jena.sparql.engine.http.QueryExceptionHTTP;
 import org.apache.jena.sparql.exec.http.QueryExecutionHTTP;
 import org.apache.jena.sparql.exec.http.QueryExecutionHTTPBuilder;
 
@@ -17,8 +18,32 @@ public class VirtuosoRemoteQueryExecutor extends RemoteQueryExecutor {
         super(sparqlEndpointUrl, defaultGraphUri);
     }
 
+    private static final int MAX_ATTEMPTS = 4;
+    private static final long INITIAL_BACKOFF_MILLIS = 1000;
+
     @Override
     public ResultSet sparql(String sparql) {
+        long backoff = INITIAL_BACKOFF_MILLIS;
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return execute(sparql);
+            } catch (QueryExceptionHTTP e) {
+                //only "Too Many Requests" is worth repeating
+                if (e.getStatusCode() != 429 || attempt == MAX_ATTEMPTS) {
+                    throw e;
+                }
+                try {
+                    Thread.sleep(backoff);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+                backoff *= 2;
+            }
+        }
+    }
+
+    private ResultSet execute(String sparql) {
         // we use QueryEngineHTTP to skip query validation as Virtuoso
         // needs non-standardised extensions and will not pass ARQ validation
     	QueryExecutionHTTPBuilder qBuilder = QueryExecutionHTTPBuilder.service(sparqlEndpointUrl);

@@ -29,7 +29,7 @@ public class VirtuosoSparqlQueryFactoryTest {
 	
 	@Test
 	public void queryForReconcileTest(){
-		int computedLimit = limit * 2;
+		int computedLimit = 50;
 		ReconciliationRequest request = new ReconciliationRequest(query, limit);
 		ImmutableList<String> searchPropertyUris = ImmutableList.of("http://www.w3.org/2000/01/rdf-schema#label","http://www.w3.org/2004/02/skos/core#prefLabel");
 		String sparql = factory.getReconciliationSparqlQuery(request, searchPropertyUris);
@@ -48,7 +48,7 @@ public class VirtuosoSparqlQueryFactoryTest {
 	
 	@Test
 	public void queryWithTypeForReconcileTest(){
-		int computedLimit = limit * 2;
+		int computedLimit = 50;
 		ReconciliationRequest request = new ReconciliationRequest(query, limit);
 		request.setTypes(new String[] {"http://xmlns.com/foaf/0.1/Agent","http://xmlns.com/foaf/0.1/Person"});
 		String sparql = factory.getReconciliationSparqlQuery(request, searchPropertyUris);
@@ -90,7 +90,7 @@ public class VirtuosoSparqlQueryFactoryTest {
 			"?entity <http://example.org/ontology/worksFor> <http://example.org/resource/DERI>. " +
 			"?entity <http://xmlns.com/foaf/0.1/nick> 'fadmaa'. " +
 			"FILTER isIRI(?entity). " +
-			"} ORDER BY desc(?score1) LIMIT 20";
+			"} ORDER BY desc(?score1) LIMIT 50";
 		
 		assertEquals(sparql, expected);
 	}

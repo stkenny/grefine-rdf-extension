@@ -6,7 +6,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.StringWriter;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.velocity.VelocityContext;
 import org.apache.velocity.app.VelocityEngine;
@@ -16,12 +18,16 @@ import org.deri.grefine.reconcile.model.ReconciliationRequest;
 import org.deri.grefine.reconcile.model.ReconciliationResponse;
 import org.deri.grefine.reconcile.model.SearchResultItem;
 import org.deri.grefine.reconcile.rdf.endpoints.QueryEndpoint;
+import org.deri.grefine.reconcile.rdf.endpoints.QueryEndpointImpl;
 import org.deri.grefine.reconcile.rdf.factories.PreviewResourceCannedQuery;
 
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonGenerationException;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.google.common.collect.Multimap;
 
 /**
@@ -29,6 +35,7 @@ import com.google.common.collect.Multimap;
  * also implements reconcile so that it differentiate between reconcile request without type ==> gussType Request and those with types ==> reconcile
  */
 public class RdfReconciliationService extends AbstractReconciliationService {
+    private static final Logger log = LoggerFactory.getLogger(RdfReconciliationService.class);
     protected ImmutableList<String> searchPropertyUris;
     protected QueryEndpoint queryEndpoint;
 
@@ -69,6 +76,28 @@ public class RdfReconciliationService extends AbstractReconciliationService {
     public ReconciliationResponse reconcile(ReconciliationRequest request) {
         List<ReconciliationCandidate> candidates = queryEndpoint.reconcileEntities(request, searchPropertyUris, matchThreshold);
         return wrapCandidates(candidates);
+    }
+
+    @Override
+    public ImmutableMap<String, ReconciliationResponse> reconcile(ImmutableMap<String, ReconciliationRequest> multiQueryRequest) {
+        //subclasses of the endpoint override single reconciliation, so only batch for the class itself
+        if (queryEndpoint.getClass() != QueryEndpointImpl.class) {
+            return super.reconcile(multiQueryRequest);
+        }
+        Map<String, RuntimeException> failures = new HashMap<String, RuntimeException>();
+        Map<String, List<ReconciliationCandidate>> results = ((QueryEndpointImpl) queryEndpoint)
+                .reconcileBatch(multiQueryRequest, searchPropertyUris, matchThreshold, failures);
+        ImmutableMap.Builder<String, ReconciliationResponse> responses = ImmutableMap.builder();
+        for (Map.Entry<String, ReconciliationRequest> entry : multiQueryRequest.entrySet()) {
+            String key = entry.getKey();
+            if (failures.containsKey(key)) {
+                log.error("error reconciling '" + entry.getValue().getQueryString() + "'", failures.get(key));
+                responses.put(key, new ReconciliationResponse());
+            } else {
+                responses.put(key, wrapCandidates(results.get(key)));
+            }
+        }
+        return responses.build();
     }
 
     @Override

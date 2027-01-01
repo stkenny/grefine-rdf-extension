@@ -154,19 +154,12 @@ public abstract class AbstractSparqlQueryFactory implements SparqlQueryFactory{
 			}
 			double scoreWeight = scoreWieghtLiteral == null? 1 : scoreWieghtLiteral.getDouble()/maxScore;
 			double score = scoreWeight * StringUtils.getLevenshteinScore(label, queryString);
-			if(score>=matchThreshold){
-				if(match){
-					moreThanOneMatchFound = true;
-				}else{
-					match = true;
-				}
+			boolean isMatch = score >= matchThreshold;
+			if(isMatch){
+				moreThanOneMatchFound |= match;
+				match = true;
 			}
-			candidates.add(new ReconciliationCandidate(entityUri, label, new String[] {}, score, match));
-			
-			if(candidates.size()==limit){
-				//we got enough
-				break;
-			}
+			candidates.add(new ReconciliationCandidate(entityUri, label, new String[] {}, score, isMatch));
 		}
 		
 		if(moreThanOneMatchFound){
@@ -185,7 +178,8 @@ public abstract class AbstractSparqlQueryFactory implements SparqlQueryFactory{
 			
 		});
 		
-		return candidates;
+		//trim only after every row has been scored and sorted
+		return candidates.size() > limit ? new ArrayList<ReconciliationCandidate>(candidates.subList(0, limit)) : candidates;
 	}
 
 	private String getLabelClause(int num){
