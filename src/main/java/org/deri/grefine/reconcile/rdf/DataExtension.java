@@ -29,6 +29,8 @@ public class DataExtension {
     private static final String XSD = "http://www.w3.org/2001/XMLSchema#";
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    private static final int SAMPLE_SIZE = 100;
+
     private final Function<String, ResultSet> sparql;
     private final List<String> labelUris;
     private final Function<String, String> namer;
@@ -48,15 +50,25 @@ public class DataExtension {
         if (typed && !isIri(type)) {
             return response;
         }
-        String pattern = "?s a ?t ; ?p ?o . FILTER (STR(?t) = \"" + type + "\""
-        + (type.contains("#") ? "" : " || STRSTARTS(STR(?t), \"" + type + "#\")")
-        + ") ";
-        ResultSet rs = sparql.apply("SELECT DISTINCT ?p WHERE { " + pattern + " } LIMIT " + limit);
+        //sample some instances first: filtering every typed resource times out on large endpoints
+        boolean found = typed && addProperties(properties,
+                "SELECT DISTINCT ?p WHERE { { SELECT ?s WHERE { ?s a <" + type + "> } LIMIT " + SAMPLE_SIZE
+                        + " } ?s ?p ?o } LIMIT " + limit);
+        if (!found && !type.contains("#")) {
+            //the type may be a namespace, with instances of type#Something
+            addProperties(properties, "SELECT DISTINCT ?p WHERE { ?s a ?t ; ?p ?o . FILTER (STR(?t) = \"" + type
+                    + "\" || STRSTARTS(STR(?t), \"" + type + "#\")) } LIMIT " + limit);
+        }
+        return response;
+    }
+
+    private boolean addProperties(ArrayNode properties, String query) {
+        ResultSet rs = sparql.apply(query);
         while (rs.hasNext()) {
             String uri = rs.next().getResource("p").getURI();
             properties.addObject().put("id", uri).put("name", namer.apply(uri));
         }
-        return response;
+        return properties.size() > 0;
     }
 
     public ObjectNode extend(String json) throws IOException {
